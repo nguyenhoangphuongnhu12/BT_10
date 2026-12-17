@@ -12,10 +12,50 @@ $(document).ready(function() {
     function clearFeedback() { $('#feedback').removeClass('success').text(''); }
     function setLoading($btn, on) { $btn.toggleClass('loading', on).prop('disabled', on); }
 
-    function authHeader(xhr) {
-        if (localStorage.token) {
-            xhr.setRequestHeader('Authorization', 'Bearer ' + localStorage.token);
-        }
+    function request(method, url, token) {
+        return new Promise(function(resolve, reject) {
+            $.ajax({
+                type: method,
+                url: url,
+                dataType: 'json',
+                beforeSend: function(xhr) {
+                    if (token) xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+                }
+            }).done(resolve).fail(reject);
+        });
+    }
+
+    var refreshQueue = Promise.resolve();
+    function withRefreshLock(task) {
+        if (navigator.locks) return navigator.locks.request('bt10-refresh', task);
+        var result = refreshQueue.then(task);
+        refreshQueue = result.catch(function() {});
+        return result;
+    }
+    function saveToken(token) {
+        localStorage.token = token;
+        $(document).trigger('tokenchange');
+    }
+    function refreshAccessToken(failedToken) {
+        return withRefreshLock(function() {
+            if (localStorage.token && localStorage.token !== failedToken) return localStorage.token;
+            return request('POST', '/auth/refresh').then(function(data) {
+                saveToken(data.token);
+                return data.token;
+            });
+        });
+    }
+    function needsRefresh(status, token) {
+        return status === 401 || (status === 403 && !token);
+    }
+    function api(url) {
+        var token = localStorage.token;
+        return request('GET', url, token).catch(function(e) {
+            if (!needsRefresh(e.status, token)) throw e;
+            return refreshAccessToken(token).then(function(newToken) {
+                return request('GET', url, newToken);
+            });
+        });
     }
     function fmtDate(v) {
         if (!v) return '—';
@@ -46,64 +86,66 @@ $(document).ready(function() {
         var currentEmail = null;
         var tokenTimer = null;
 
-        $.ajax({
-            type: 'GET',
-            url: '/users/me',
-            dataType: 'json',
-            contentType: "application/json; charset=utf-8",
-            beforeSend: authHeader,
-            success: function(data) {
-                currentEmail = data.email;
-                var img = data.images || '/images/avatar.svg';
-                $('#profile').removeClass('skeleton').text(data.fullName);
-                $('#images').attr('src', img);
-                $('#chipAvatar').attr('src', img);
-                $('#chipName').text(data.fullName);
-                $('#pf-email').text(data.email);
-                $('#pf-id').text('#' + data.id);
-                $('#pf-created').text(fmtDate(data.createdAt));
-                $('#pf-updated').text(fmtDate(data.updatedAt));
-                loadUsers();
-            },
-            error: function(e) {
-                showFeedback(e, "Bạn chưa đăng nhập hoặc phiên đã hết hạn. Đang chuyển về trang đăng nhập…");
-                localStorage.removeItem('token');
-                setTimeout(function() { window.location.href = "/login"; }, 1800);
+        api('/users/me').then(function(data) {
+            currentEmail = data.email;
+            var img = data.images || '/images/avatar.svg';
+            $('#profile').removeClass('skeleton').text(data.fullName);
+            $('#images').attr('src', img);
+            $('#chipAvatar').attr('src', img);
+            $('#chipName').text(data.fullName);
+            $('#pf-email').text(data.email);
+            $('#pf-id').text('#' + data.id);
+            $('#pf-created').text(fmtDate(data.createdAt));
+            $('#pf-updated').text(fmtDate(data.updatedAt));
+            $('#pmToken').val(localStorage.token);
+            loadUsers();
+        }).catch(function(e) {
+            if (e.status === 401 || e.status === 403) {
+                endSession('Phiên đăng nhập đã hết hạn. Đang chuyển về trang đăng nhập…');
+            } else {
+                showFeedback(null, 'Không kết nối được máy chủ. Vui lòng thử lại.');
             }
         });
 
         renderToken();
+        $(document).on('tokenchange', renderToken);
+        $(window).on('storage', function(e) {
+            if (e.originalEvent.key !== 'token') return;
+            if (localStorage.token) renderToken();
+            else window.location.href = '/login';
+        });
+
+        function showSessionEnded(message) {
+            localStorage.removeItem('token');
+            renderToken();
+            showFeedback(null, message);
+            $('#feedback').append($('<a href="/login" class="btn-mini">').text('Đăng nhập lại'));
+        }
+        function endSession(message) {
+            localStorage.removeItem('token');
+            showFeedback(null, message);
+            setTimeout(function() { window.location.href = '/login'; }, 2500);
+        }
 
         function loadUsers() {
             $('#usersBody').html('<tr><td colspan="4" class="muted center">Đang tải…</td></tr>');
-            $.ajax({
-                type: 'GET',
-                url: '/users',
-                dataType: 'json',
-                beforeSend: authHeader,
-                success: function(list) {
-                    var $body = $('#usersBody').empty();
-                    if (!list.length) {
-                        $body.append($('<tr>').append($('<td colspan="4" class="muted center">').text('Chưa có người dùng')));
-                        return;
-                    }
-                    list.forEach(function(u, i) {
-                        var $user = $('<div class="u-cell">')
-                            .append($('<img alt="">').attr('src', u.images || '/images/avatar.svg'))
-                            .append($('<span>').text(u.fullName));
-                        if (u.email === currentEmail) $user.append($('<span class="you">').text('Bạn'));
-                        $('<tr>').toggleClass('me', u.email === currentEmail)
-                            .append($('<td>').text(i + 1))
-                            .append($('<td>').append($user))
-                            .append($('<td>').text(u.email))
-                            .append($('<td>').text(fmtDate(u.createdAt)))
-                            .appendTo($body);
-                    });
-                },
-                error: function() {
-                    $('#usersBody').empty().append($('<tr>').append(
-                        $('<td colspan="4" class="muted center">').text('Không tải được danh sách')));
-                }
+            api('/users').then(function(list) {
+                var $body = $('#usersBody').empty();
+                list.forEach(function(u, i) {
+                    var $user = $('<div class="u-cell">')
+                        .append($('<img alt="">').attr('src', u.images || '/images/avatar.svg'))
+                        .append($('<span>').text(u.fullName));
+                    if (u.email === currentEmail) $user.append($('<span class="you">').text('Bạn'));
+                    $('<tr>').toggleClass('me', u.email === currentEmail)
+                        .append($('<td>').text(i + 1))
+                        .append($('<td>').append($user))
+                        .append($('<td>').text(u.email))
+                        .append($('<td>').text(fmtDate(u.createdAt)))
+                        .appendTo($body);
+                });
+            }).catch(function() {
+                $('#usersBody').empty().append($('<tr>').append(
+                    $('<td colspan="4" class="muted center">').text('Không tải được danh sách')));
             });
         }
         $('#reloadUsers').click(loadUsers);
@@ -114,6 +156,10 @@ $(document).ready(function() {
             var parts = token ? token.split('.') : [];
             if (parts.length !== 3) {
                 $('#tk-raw').text('—');
+                $('#tk-remaining').text('00:00:00');
+                $('#tk-bar').css('width', '0%');
+                $('.countdown').removeClass('warn').addClass('expired');
+                $('#tk-status').attr('class', 'badge bad').text('Đã thu hồi');
                 return;
             }
             $('#tk-raw').empty()
@@ -258,17 +304,27 @@ $(document).ready(function() {
             }
         }
 
+        function callAndShow(method, url, token) {
+            return call(method, url, token).then(function(r) {
+                show(method, url, token, r);
+                return r;
+            });
+        }
+        function getWithMyToken(url) {
+            var token = localStorage.token;
+            return call('GET', url, token).then(function(r) {
+                if (!needsRefresh(r.status, token)) return show('GET', url, token, r);
+                return refreshAccessToken(token).then(function(newToken) {
+                    return callAndShow('GET', url, newToken);
+                }, function() {
+                    show('GET', url, token, r);
+                });
+            });
+        }
+
         var tests = {
-            'me': function() {
-                return call('GET', '/users/me', localStorage.token).then(function(r) {
-                    show('GET', '/users/me', localStorage.token, r);
-                });
-            },
-            'users': function() {
-                return call('GET', '/users', localStorage.token).then(function(r) {
-                    show('GET', '/users', localStorage.token, r);
-                });
-            },
+            'me': function() { return getWithMyToken('/users/me'); },
+            'users': function() { return getWithMyToken('/users'); },
             'me-noauth': function() {
                 return call('GET', '/users/me', null).then(function(r) {
                     show('GET', '/users/me', null, r);
@@ -297,6 +353,30 @@ $(document).ready(function() {
                 var forged = parts[0] + '.' + encodePart(payload) + '.' + parts[2];
                 return call('GET', '/users/me', forged).then(function(r) {
                     show('GET', '/users/me', forged, r);
+                });
+            },
+            'refresh': function() {
+                return withRefreshLock(function() {
+                    return call('POST', '/auth/refresh', null).then(function(r) {
+                        if (r.status === 200) saveToken(r.json.token);
+                        show('POST', '/auth/refresh', null, r);
+                        if (r.status === 401) showSessionEnded('Phiên đăng nhập đã kết thúc.');
+                    });
+                });
+            },
+            'revoked': function() {
+                var old = localStorage.token;
+                return withRefreshLock(function() { return call('POST', '/auth/logout', old); }).then(function(r) {
+                    if (r.status !== 204) return show('POST', '/auth/logout', old, r);
+                    showSessionEnded('Phiên đăng nhập đã được thu hồi.');
+                    return callAndShow('GET', '/users/me', old);
+                });
+            },
+            'logout-all': function() {
+                return withRefreshLock(function() {
+                    return callAndShow('POST', '/auth/logout-all', localStorage.token);
+                }).then(function(r) {
+                    if (r.status === 204) showSessionEnded('Đã đăng xuất khỏi tất cả thiết bị.');
                 });
             }
         };
@@ -353,8 +433,16 @@ $(document).ready(function() {
     }
 
     $('#logout').click(function() {
-        localStorage.removeItem('token');
-        window.location.href = "/login";
+        var $btn = $(this).prop('disabled', true);
+        withRefreshLock(function() {
+            return request('POST', '/auth/logout', localStorage.token);
+        }).then(function() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }).catch(function() {
+            $btn.prop('disabled', false);
+            showFeedback(null, 'Đăng xuất thất bại. Vui lòng thử lại.');
+        });
     });
 
     $('.tab').click(function() {

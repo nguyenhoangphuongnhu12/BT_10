@@ -1,6 +1,7 @@
 package vn.iotstar.services;
 
 import java.text.ParseException;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.UUID;
@@ -22,8 +23,9 @@ import com.nimbusds.jwt.SignedJWT;
 
 import vn.iotstar.exceptions.InvalidJwtException;
 import vn.iotstar.exceptions.InvalidJwtException.Reason;
+import vn.iotstar.models.AccessToken;
 
-/** Giai doan 2: tao va xac thuc JWT bang nimbus-jose-jwt, ky HMAC-SHA256 (HS256). */
+/** Tao va xac thuc JWT bang nimbus-jose-jwt, ky HMAC-SHA256 (HS256). Viec thu hoi token nam o TokenService. */
 @Service
 public class JwtService {
     private static final JWSAlgorithm ALGORITHM = JWSAlgorithm.HS256;
@@ -49,19 +51,22 @@ public class JwtService {
         return jwtExpiration;
     }
 
-    public String generateToken(UserDetails userDetails) {
+    public AccessToken issueToken(UserDetails userDetails) {
         Date now = new Date();
+        // Claim exp tinh theo giay, cat phan le de gia tri luu DB khop voi token
+        Instant expiresAt = Instant.ofEpochSecond((now.getTime() + jwtExpiration) / 1000);
+        String jti = UUID.randomUUID().toString();
 
         JWSHeader header = new JWSHeader.Builder(ALGORITHM)
                 .type(JOSEObjectType.JWT)
                 .build();
 
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
-                .jwtID(UUID.randomUUID().toString())
+                .jwtID(jti)
                 .issuer(issuer)
                 .subject(userDetails.getUsername())
                 .issueTime(now)
-                .expirationTime(new Date(now.getTime() + jwtExpiration))
+                .expirationTime(Date.from(expiresAt))
                 .build();
 
         SignedJWT signedJWT = new SignedJWT(header, claims);
@@ -70,7 +75,7 @@ public class JwtService {
         } catch (JOSEException e) {
             throw new IllegalStateException("Cannot sign JWT", e);
         }
-        return signedJWT.serialize();
+        return new AccessToken(signedJWT.serialize(), jti, expiresAt);
     }
 
     /**
@@ -118,8 +123,8 @@ public class JwtService {
             throw new InvalidJwtException(Reason.INVALID_ISSUER, "Unexpected JWT issuer");
         }
 
-        if (claims.getSubject() == null) {
-            throw new InvalidJwtException(Reason.MALFORMED, "JWT has no subject");
+        if (claims.getSubject() == null || claims.getJWTID() == null) {
+            throw new InvalidJwtException(Reason.MALFORMED, "JWT has no subject or jti");
         }
         return claims;
     }

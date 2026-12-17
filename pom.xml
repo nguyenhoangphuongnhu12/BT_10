@@ -14,7 +14,7 @@
     <artifactId>JWT_springboot3</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>JWT_springboot3</name>
-    <description>BT10 - JWT voi Spring Boot 3 / Security 6 (Giai doan 2: nimbus-jose-jwt)</description>
+    <description>BT10 - JWT voi Spring Boot 3 / Security 6 (Giai doan 3: quan ly token trong DB)</description>
 
     <properties>
         <java.version>21</java.version>
@@ -43,7 +43,7 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- Giai doan 2: nimbus-jose-jwt thay cho jjwt -->
+        <!-- JWT: nimbus-jose-jwt -->
         <dependency>
             <groupId>com.nimbusds</groupId>
             <artifactId>nimbus-jose-jwt</artifactId>

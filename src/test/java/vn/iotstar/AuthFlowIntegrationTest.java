@@ -30,6 +30,7 @@ import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
+import vn.iotstar.repository.RefreshTokenRepository;
 import vn.iotstar.repository.UserRepository;
 
 @SpringBootTest
@@ -51,9 +52,11 @@ class AuthFlowIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper om;
     @Autowired UserRepository userRepository;
+    @Autowired RefreshTokenRepository refreshTokenRepository;
 
     @BeforeEach
     void clean() {
+        refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 

@@ -46,6 +46,8 @@ public class SecurityConfiguration {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
+                        // Phai dat truoc permitAll(): rule khop dau tien duoc ap dung
+                        .requestMatchers("/auth/logout-all").authenticated()
                         .requestMatchers("/auth/**").permitAll()
                         // Trang giao dien: du lieu nap bang AJAX nen bao ve o tang API /users/**
                         .requestMatchers("/", "/login", "/user/**", "/error").permitAll()

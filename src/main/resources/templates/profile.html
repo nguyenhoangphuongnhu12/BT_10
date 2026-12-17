@@ -116,6 +116,25 @@
                         <span class="exp badge bad">401</span>
                     </button>
                 </div>
+
+                <div class="test-group">
+                    <h3>Phiên đăng nhập</h3>
+                    <button type="button" class="test-btn" data-test="refresh">
+                        <span class="m post">POST</span>
+                        <span class="t"><b>Làm mới token</b><span>/auth/refresh</span></span>
+                        <span class="exp badge ok">200</span>
+                    </button>
+                    <button type="button" class="test-btn" data-test="revoked">
+                        <span class="m post">POST</span>
+                        <span class="t"><b>Dùng token đã thu hồi</b><span>/auth/logout → /users/me</span></span>
+                        <span class="exp badge bad">401</span>
+                    </button>
+                    <button type="button" class="test-btn" data-test="logout-all">
+                        <span class="m post">POST</span>
+                        <span class="t"><b>Đăng xuất tất cả thiết bị</b><span>/auth/logout-all</span></span>
+                        <span class="exp badge ok">204</span>
+                    </button>
+                </div>
             </div>
 
             <div class="pm">

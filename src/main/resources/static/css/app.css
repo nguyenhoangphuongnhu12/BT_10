@@ -201,6 +201,10 @@ button { font: inherit; cursor: pointer; }
 .user-chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #fff; }
 
 .app-main { width: min(1160px, 100%); margin: 0 auto; padding: 26px clamp(16px, 4vw, 40px) 60px; }
+.app-main #feedback { margin: 0 0 18px; }
+#feedback .btn-mini {
+    display: inline-flex; align-items: center; margin-left: 12px; text-decoration: none; font-weight: 600;
+}
 .grid { display: grid; grid-template-columns: 370px 1fr; gap: 20px; }
 .card {
     position: relative; padding: 22px 24px; border-radius: var(--radius);

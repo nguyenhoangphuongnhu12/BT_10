@@ -69,7 +69,7 @@ class JwtServiceTest {
 
     @Test
     void generatedToken_hasExpectedHeaderAndClaims() throws Exception {
-        String token = jwtService.generateToken(user());
+        String token = jwtService.issueToken(user()).value();
 
         JWSHeader header = SignedJWT.parse(token).getHeader();
         assertThat(header.getAlgorithm()).isEqualTo(JWSAlgorithm.HS256);
@@ -84,8 +84,8 @@ class JwtServiceTest {
 
     @Test
     void eachToken_hasUniqueJti() {
-        assertThat(jwtService.verifyToken(jwtService.generateToken(user())).getJWTID())
-                .isNotEqualTo(jwtService.verifyToken(jwtService.generateToken(user())).getJWTID());
+        assertThat(jwtService.verifyToken(jwtService.issueToken(user()).value()).getJWTID())
+                .isNotEqualTo(jwtService.verifyToken(jwtService.issueToken(user()).value()).getJWTID());
     }
 
     @Test

@@ -1,143 +1,675 @@
 {
   "info": {
-    "name": "BT10 - JWT Spring Boot 3 (Giai doan 2 - Nimbus)",
-    "description": "Kich ban test JWT. Chay theo thu tu tu tren xuong. Bien {{token}} tu dong luu sau buoc Login.",
+    "name": "BT10 - JWT Spring Boot 3 (Giai doan 3)",
+    "description": "Chay theo thu tu tu tren xuong. Token duoc tu dong luu vao bien cua collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8005" },
-    { "key": "email", "value": "nguyenhoangphuongnhu12@gmail.com" },
-    { "key": "password", "value": "123456" },
-    { "key": "fullName", "value": "Nguyễn Hoàng Phương Như" },
-    { "key": "token", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8005"
+    },
+    {
+      "key": "email",
+      "value": "nguyenhoangphuongnhu12@gmail.com"
+    },
+    {
+      "key": "password",
+      "value": "123456"
+    },
+    {
+      "key": "fullName",
+      "value": "Nguyễn Hoàng Phương Như"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "oldRefreshToken",
+      "value": ""
+    }
   ],
   "item": [
     {
       "name": "01 Signup (tai khoan moi -> 200, hoac 409 neu da co)",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('200 hoac 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
-        "if (pm.response.code === 200) {",
-        "  pm.test('Khong tra password', () => pm.expect(pm.response.json()).to.not.have.property('password'));",
-        "  pm.test('Co anh mac dinh', () => pm.expect(pm.response.json().images).to.eql('/images/avatar.svg'));",
-        "}"
-      ] } }],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 hoac 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
+              "if (pm.response.code === 200) {",
+              "  pm.test('Khong tra password', () => pm.expect(pm.response.json()).to.not.have.property('password'));",
+              "  pm.test('Co anh mac dinh', () => pm.expect(pm.response.json().images).to.eql('/images/avatar.svg'));",
+              "}"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/auth/signup",
-        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"{{fullName}}\"\n}" }
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"{{fullName}}\"\n}"
+        }
       }
     },
     {
       "name": "02 Signup trung email -> 409",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
-      ] } }],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/auth/signup",
-        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"{{fullName}}\"\n}" }
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"{{fullName}}\"\n}"
+        }
       }
     },
     {
       "name": "03 Login sai mat khau -> 401",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('401', () => pm.response.to.have.status(401));"
-      ] } }],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/auth/login",
-        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"sai-mat-khau\"\n}" }
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"sai-mat-khau\"\n}"
+        }
       }
     },
     {
       "name": "04 Login -> 200 + token",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('200', () => pm.response.to.have.status(200));",
-        "const body = pm.response.json();",
-        "pm.test('expiresIn = 3600000', () => pm.expect(body.expiresIn).to.eql(3600000));",
-        "pm.collectionVariables.set('token', body.token);",
-        "const b64 = p => JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));",
-        "const [h, p] = body.token.split('.');",
-        "pm.test('Header HS256', () => pm.expect(b64(h).alg).to.eql('HS256'));",
-        "pm.test('Payload co iss, jti', () => { pm.expect(b64(p).iss).to.eql('vn.iotstar.bt10'); pm.expect(b64(p).jti).to.be.a('string'); });"
-      ] } }],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('expiresIn = 3600000', () => pm.expect(body.expiresIn).to.eql(3600000));",
+              "pm.collectionVariables.set('token', body.token);",
+              "const b64 = p => JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));",
+              "const [h, p] = body.token.split('.');",
+              "pm.test('Header HS256', () => pm.expect(b64(h).alg).to.eql('HS256'));",
+              "pm.test('Payload co iss, jti', () => { pm.expect(b64(p).iss).to.eql('vn.iotstar.bt10'); pm.expect(b64(p).jti).to.be.a('string'); });"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/auth/login",
-        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" }
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
       }
     },
     {
       "name": "05 GET /users/me khong token -> 403",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('403', () => pm.response.to.have.status(403));"
-      ] } }],
-      "request": { "method": "GET", "auth": { "type": "noauth" }, "url": "{{baseUrl}}/users/me" }
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/users/me"
+      }
     },
     {
       "name": "06 GET /users/me co token -> 200",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('200', () => pm.response.to.have.status(200));",
-        "pm.test('Dung nguoi dung', () => pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get('email')));"
-      ] } }],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('Dung nguoi dung', () => pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get('email')));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
-        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
         "url": "{{baseUrl}}/users/me"
       }
     },
     {
       "name": "07 GET /users co token -> 200",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('200', () => pm.response.to.have.status(200));"
-      ] } }],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
-        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
         "url": "{{baseUrl}}/users"
       }
     },
     {
       "name": "08 GET /users/ (dau / cuoi) co token -> 200",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('200', () => pm.response.to.have.status(200));"
-      ] } }],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
-        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
         "url": "{{baseUrl}}/users/"
       }
     },
     {
       "name": "09 GET /users/me token sai dinh dang -> 401",
-      "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('401', () => pm.response.to.have.status(401));"
-      ] } }],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
-        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "dfdfdfdfd", "type": "string" }] },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "dfdfdfdfd",
+              "type": "string"
+            }
+          ]
+        },
         "url": "{{baseUrl}}/users/me"
       }
     },
     {
       "name": "10 GET /users/me token bi sua chu ky -> 401",
       "event": [
-        { "listen": "prerequest", "script": { "exec": [
-          "const t = pm.collectionVariables.get('token') || 'a.b.c';",
-          "pm.variables.set('tamperedToken', t.slice(0, -5) + 'AAAAA');"
-        ] } },
-        { "listen": "test", "script": { "exec": [
-          "pm.test('401', () => pm.response.to.have.status(401));"
-        ] } }
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const t = pm.collectionVariables.get('token') || 'a.b.c';",
+              "pm.variables.set('tamperedToken', t.slice(0, -5) + 'AAAAA');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
       ],
       "request": {
         "method": "GET",
-        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tamperedToken}}", "type": "string" }] },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tamperedToken}}",
+              "type": "string"
+            }
+          ]
+        },
         "url": "{{baseUrl}}/users/me"
+      }
+    },
+    {
+      "name": "11 Login -> 200 + cookie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', pm.response.json().token);",
+              "pm.collectionVariables.set('refreshToken', /refresh_token=([^;]+)/.exec(pm.response.headers.get('Set-Cookie'))[1]);",
+              "pm.test('Cookie HttpOnly, SameSite=Strict, Path=/auth', () => { const c = pm.response.headers.get('Set-Cookie'); ['HttpOnly', 'SameSite=Strict', 'Path=/auth'].forEach(x => pm.expect(c).to.include(x)); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "12 Refresh -> 200, token moi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set('oldRefreshToken', pm.collectionVariables.get('refreshToken'));",
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', pm.response.json().token);",
+              "pm.collectionVariables.set('refreshToken', /refresh_token=([^;]+)/.exec(pm.response.headers.get('Set-Cookie'))[1]);",
+              "pm.test('Refresh token da doi', () => pm.expect(pm.collectionVariables.get('refreshToken')).to.not.eql(pm.collectionVariables.get('oldRefreshToken')));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/auth/refresh",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "refresh_token={{refreshToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "13 Dung lai refresh token cu -> 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/auth/refresh",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "refresh_token={{oldRefreshToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "14 Refresh token moi cung bi thu hoi -> 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/auth/refresh",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "refresh_token={{refreshToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "15 Access token cung family -> 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));",
+              "pm.test('revoked', () => pm.expect(pm.response.json().description).to.include('revoked'));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/users/me",
+        "header": []
+      }
+    },
+    {
+      "name": "16 Login -> 200 + cookie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', pm.response.json().token);",
+              "pm.collectionVariables.set('refreshToken', /refresh_token=([^;]+)/.exec(pm.response.headers.get('Set-Cookie'))[1]);",
+              "pm.test('Cookie HttpOnly, SameSite=Strict, Path=/auth', () => { const c = pm.response.headers.get('Set-Cookie'); ['HttpOnly', 'SameSite=Strict', 'Path=/auth'].forEach(x => pm.expect(c).to.include(x)); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "17 Logout -> 204",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/auth/logout",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "refresh_token={{refreshToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "18 Token sau logout -> 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/users/me",
+        "header": []
+      }
+    },
+    {
+      "name": "19 Logout-all khong token -> 403",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/auth/logout-all",
+        "header": []
+      }
+    },
+    {
+      "name": "20 Login -> 200 + cookie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', pm.response.json().token);",
+              "pm.collectionVariables.set('refreshToken', /refresh_token=([^;]+)/.exec(pm.response.headers.get('Set-Cookie'))[1]);",
+              "pm.test('Cookie HttpOnly, SameSite=Strict, Path=/auth', () => { const c = pm.response.headers.get('Set-Cookie'); ['HttpOnly', 'SameSite=Strict', 'Path=/auth'].forEach(x => pm.expect(c).to.include(x)); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "21 Logout-all co token -> 204",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/auth/logout-all",
+        "header": []
       }
     }
   ]
