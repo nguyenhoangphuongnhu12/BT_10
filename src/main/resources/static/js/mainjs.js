@@ -1,14 +1,12 @@
 $(document).ready(function() {
     var DEMO_EMAIL = 'nguyenhoangphuongnhu12@gmail.com';
 
-    // ===================== Tien ich chung =====================
     function showFeedback(xhr, fallback, ok) {
         var msg = fallback;
         if (xhr && xhr.responseJSON) {
             msg = xhr.responseJSON.description || xhr.responseJSON.detail || fallback;
             if (xhr.status === 400 && xhr.responseJSON.detail) msg = xhr.responseJSON.detail;
         }
-        // .text() thay vi .html() de tranh XSS
         $('#feedback').toggleClass('success', !!ok).text(msg);
     }
     function clearFeedback() { $('#feedback').removeClass('success').text(''); }
@@ -31,7 +29,6 @@ $(document).ready(function() {
         });
     }
 
-    // base64url <-> JSON (chi de HIEN THI / tao token gia mao; verify chu ky la viec cua server)
     function decodePart(part) {
         var b64 = part.replace(/-/g, '+').replace(/_/g, '/');
         while (b64.length % 4) b64 += '=';
@@ -45,9 +42,6 @@ $(document).ready(function() {
         return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
-    // =====================================================================
-    // TRANG PROFILE (slide 33: chi goi /users/me o trang nay)
-    // =====================================================================
     if ($('#profile').length) {
         var currentEmail = null;
         var tokenTimer = null;
@@ -71,7 +65,6 @@ $(document).ready(function() {
                 $('#pf-updated').text(fmtDate(data.updatedAt));
                 loadUsers();
             },
-            // Sua loi slide: khai bao tham so e
             error: function(e) {
                 showFeedback(e, "Bạn chưa đăng nhập hoặc phiên đã hết hạn. Đang chuyển về trang đăng nhập…");
                 localStorage.removeItem('token');
@@ -81,7 +74,6 @@ $(document).ready(function() {
 
         renderToken();
 
-        // ----- Danh sach nguoi dung: GET /users -----
         function loadUsers() {
             $('#usersBody').html('<tr><td colspan="4" class="muted center">Đang tải…</td></tr>');
             $.ajax({
@@ -108,21 +100,20 @@ $(document).ready(function() {
                             .appendTo($body);
                     });
                 },
-                error: function(e) {
+                error: function() {
                     $('#usersBody').empty().append($('<tr>').append(
-                        $('<td colspan="4" class="muted center">').text('Không tải được danh sách (HTTP ' + e.status + ')')));
+                        $('<td colspan="4" class="muted center">').text('Không tải được danh sách')));
                 }
             });
         }
         $('#reloadUsers').click(loadUsers);
 
-        // ----- The access token: dem nguoc + giai ma -----
         function renderToken() {
             if (tokenTimer) clearInterval(tokenTimer);
             var token = localStorage.token;
             var parts = token ? token.split('.') : [];
             if (parts.length !== 3) {
-                $('#tk-raw').text('(không có token)');
+                $('#tk-raw').text('—');
                 return;
             }
             $('#tk-raw').empty()
@@ -141,8 +132,8 @@ $(document).ready(function() {
             $('#tk-sub').text(payload.sub || '—');
             $('#tk-iat').text(payload.iat ? fmtDate(payload.iat * 1000) : '—');
             $('#tk-exp').text(payload.exp ? fmtDate(payload.exp * 1000) : '—');
-            $('#tk-decoded').text('// HEADER\n' + JSON.stringify(header, null, 2)
-                + '\n\n// PAYLOAD\n' + JSON.stringify(payload, null, 2));
+            $('#tk-decoded').text('Header\n' + JSON.stringify(header, null, 2)
+                + '\n\nPayload\n' + JSON.stringify(payload, null, 2));
             if (!payload.exp) return;
 
             var total = (payload.exp - (payload.iat || payload.exp - 3600)) * 1000;
@@ -176,7 +167,6 @@ $(document).ready(function() {
             });
         });
 
-        // =================== BANG KIEM THU API (slide 28–32) ===================
         var REASON = { 200: 'OK', 204: 'No Content', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden',
                        404: 'Not Found', 405: 'Method Not Allowed', 409: 'Conflict', 500: 'Internal Server Error' };
         var lastRes = null;
@@ -200,7 +190,6 @@ $(document).ready(function() {
         function fmtSize(bytes) {
             return bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(2) + ' KB';
         }
-        // Ve code co so dong giong Postman (moi dong: so thu tu + noi dung da escape/to mau)
         function renderLines(htmlLines) {
             var $box = $('#resBody').empty();
             htmlLines.forEach(function(line, i) {
@@ -208,7 +197,6 @@ $(document).ready(function() {
             });
         }
 
-        // Gui request va tra ve Promise {status, text, json, headers, ms}
         function call(method, url, token) {
             var started = performance.now();
             return new Promise(function(resolve) {
@@ -222,7 +210,7 @@ $(document).ready(function() {
                     },
                     complete: function(xhr) {
                         var json = null;
-                        try { json = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (err) { /* khong phai JSON */ }
+                        try { json = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (err) { json = null; }
                         resolve({ status: xhr.status, text: xhr.responseText || '', json: json,
                                   headers: xhr.getAllResponseHeaders() || '',
                                   ms: Math.round(performance.now() - started) });
@@ -231,38 +219,25 @@ $(document).ready(function() {
             });
         }
 
-        // Hien thi request + response len khung kieu Postman
-        function show(method, url, token, res, extraMeta, expected) {
+        function show(method, url, token, res) {
             var code = res.status || 0;
 
-            // --- phan request (giong thanh URL + tab Authorization cua Postman) ---
             $('#pmMethod').val(method);
             $('#pmUrl').val(url);
             $('#pmTitle').text(location.origin + url);
             $('#pmAuth').val(token ? 'bearer' : 'none');
             $('#pmToken').val(token || '').prop('disabled', !token);
 
-            // --- thanh trang thai: 401 Unauthorized · 34 ms · 614 B ---
             $('#resStatus').attr('class', 'pm-pill ' + statusClass(code))
                 .text(code ? code + ' ' + (REASON[code] || '') : 'Network Error');
             $('#resMs').text(res.ms + ' ms');
             $('#resSize').text(fmtSize(new TextEncoder().encode(res.text).length));
             $('#resReq').text(method + ' ' + url);
 
-            var meta = '';
-            if (expected) {
-                var pass = expected.indexOf(code) >= 0;
-                meta += 'Kỳ vọng <code>' + expected.join(' / ') + '</code> → <span class="' + (pass ? 'ok' : 'bad') + '">'
-                     + (pass ? 'ĐÚNG' : 'KHÁC') + '</span>';
-            }
-            // extraMeta (giai thich chi tiet) khong hien de giao dien gon; chi ghi chu ngan khi endpoint chua co
-            if (code === 404 && /^\/auth\//.test(url)) {
-                meta += (meta ? ' &nbsp;·&nbsp; ' : '') + 'Chỉ có ở nhánh <code>bai3</code>';
-            }
-            $('#resMeta').html(meta);
+            $('#resMeta').empty();
 
             lastRes = res;
-            $('#resHeaderCount').text('(' + res.headers.trim().split(/\r?\n/).filter(Boolean).length + ')');
+            $('#resHeaderCount').text(res.headers.trim().split(/\r?\n/).filter(Boolean).length);
             renderView($('.pm-restabs .active').data('view'));
 
             $('<span>').addClass(code >= 200 && code < 300 ? 'ok' : 'bad')
@@ -279,29 +254,29 @@ $(document).ready(function() {
                 }));
             } else {
                 var body = lastRes.json !== null ? JSON.stringify(lastRes.json, null, 2) : (lastRes.text || '');
-                renderLines(body ? highlightJson(body).split('\n') : ['<span class="j-cmt">(response rỗng)</span>']);
+                renderLines(body ? highlightJson(body).split('\n') : []);
             }
         }
 
         var tests = {
             'me': function() {
                 return call('GET', '/users/me', localStorage.token).then(function(r) {
-                    show('GET', '/users/me', localStorage.token, r, null, [200]);
+                    show('GET', '/users/me', localStorage.token, r);
                 });
             },
             'users': function() {
                 return call('GET', '/users', localStorage.token).then(function(r) {
-                    show('GET', '/users', localStorage.token, r, null, [200]);
+                    show('GET', '/users', localStorage.token, r);
                 });
             },
             'me-noauth': function() {
                 return call('GET', '/users/me', null).then(function(r) {
-                    show('GET', '/users/me', null, r, 'Không gửi header Authorization → Spring Security từ chối (slide 29).', [403]);
+                    show('GET', '/users/me', null, r);
                 });
             },
             'malformed': function() {
                 return call('GET', '/users/me', 'dfdfdfdfd').then(function(r) {
-                    show('GET', '/users/me', 'dfdfdfdfd', r, 'Slide 31 trả 500 cho trường hợp này; bản sửa trả 401.', [401]);
+                    show('GET', '/users/me', 'dfdfdfdfd', r);
                 });
             },
             'badsig': function() {
@@ -309,7 +284,7 @@ $(document).ready(function() {
                 var last = t.slice(-5) === 'AAAAA' ? 'BBBBB' : 'AAAAA';
                 var forged = t.slice(0, -5) + last;
                 return call('GET', '/users/me', forged).then(function(r) {
-                    show('GET', '/users/me', forged, r, 'Đã sửa 5 ký tự cuối của phần signature.', [401]);
+                    show('GET', '/users/me', forged, r);
                 });
             },
             'forged-exp': function() {
@@ -321,45 +296,7 @@ $(document).ready(function() {
                 payload.iat = now - 7200;
                 var forged = parts[0] + '.' + encodePart(payload) + '.' + parts[2];
                 return call('GET', '/users/me', forged).then(function(r) {
-                    show('GET', '/users/me', forged, r,
-                        'payload.exp = ' + escapeHtml(new Date(payload.exp * 1000).toLocaleString('vi-VN'))
-                        + ' (giữ nguyên chữ ký cũ → chữ ký không còn khớp).', [401]);
-                });
-            },
-            'refresh': function() {
-                return call('POST', '/auth/refresh', null).then(function(r) {
-                    var extra = 'Refresh token gửi tự động qua cookie HttpOnly (JS không đọc được).';
-                    if (r.status === 200 && r.json && r.json.token) {
-                        localStorage.token = r.json.token;
-                        renderToken();
-                        extra += ' Đã thay access token mới vào localStorage.';
-                    }
-                    show('POST', '/auth/refresh', null, r, extra, [200]);
-                });
-            },
-            'revoked': function() {
-                var old = localStorage.token;
-                return call('POST', '/auth/logout', old).then(function(r1) {
-                    if (r1.status === 404 || r1.status >= 500) {
-                        show('POST', '/auth/logout', old, r1, 'Bước 1 thất bại nên không kiểm tra tiếp được.', [200, 204]);
-                        return;
-                    }
-                    return call('GET', '/users/me', old).then(function(r2) {
-                        show('GET', '/users/me', old, r2,
-                            'Bước 1: POST /auth/logout → ' + r1.status + '. Bước 2: dùng lại token cũ (jti đã vào blacklist).', [401]);
-                        localStorage.removeItem('token');
-                        showFeedback(null, 'Phiên hiện tại đã bị thu hồi – hãy đăng nhập lại để tiếp tục thử.');
-                    });
-                });
-            },
-            'logout-all': function() {
-                return call('POST', '/auth/logout-all', localStorage.token).then(function(r) {
-                    show('POST', '/auth/logout-all', localStorage.token, r, null, [200, 204]);
-                    if (r.status >= 200 && r.status < 300) {
-                        localStorage.removeItem('token');
-                        showFeedback(null, 'Đã đăng xuất mọi thiết bị. Đang chuyển về trang đăng nhập…', true);
-                        setTimeout(function() { window.location.href = '/login'; }, 2500);
-                    }
+                    show('GET', '/users/me', forged, r);
                 });
             }
         };
@@ -375,21 +312,19 @@ $(document).ready(function() {
             lastRes = null;
             $('#resStatus').attr('class', 'pm-pill').text('—');
             $('#resMs, #resSize, #resHeaderCount').text('');
-            $('#resReq').text('Bấm một nút bên trái hoặc nút Send');
+            $('#resReq').text('');
             $('#resMeta').empty();
-            $('#resBody').html('<div class="ln"><span class="n">1</span><span class="c j-cmt">// Response sẽ hiển thị ở đây</span></div>');
+            $('#resBody').empty();
             $('#history').empty();
         }
         $('#clearRes').click(resetViewer);
 
-        // Tab Body / Headers cua response
         $('.pm-restabs button').click(function() {
             $('.pm-restabs button').removeClass('active');
             $(this).addClass('active');
             renderView($(this).data('view'));
         });
 
-        // Gui request tu do giong Postman: tu go URL / token roi bam Send
         $('#pmToken').val(localStorage.token || '');
         $('#pmAuth').change(function() {
             $('#pmToken').prop('disabled', $(this).val() === 'none');
@@ -404,29 +339,24 @@ $(document).ready(function() {
         $('#pmSend').click(function() {
             var method = $('#pmMethod').val();
             var url = $.trim($('#pmUrl').val());
-            // Chi cho goi API cung origin (duong dan bat dau bang "/") de tranh gui token ra ngoai
             if (!/^\/(?!\/)/.test(url)) {
-                $('#resMeta').html('URL phải là đường dẫn trong ứng dụng, bắt đầu bằng <code>/</code> (vd. <code>/users/me</code>).');
+                $('#resMeta').text('URL không hợp lệ');
                 return;
             }
             var token = $('#pmAuth').val() === 'bearer' ? $.trim($('#pmToken').val()) : null;
             var $b = $(this).prop('disabled', true);
             call(method, url, token || null).then(function(r) {
-                show(method, url, token || null, r, null, null);
+                show(method, url, token || null, r);
             }).finally(function() { $b.prop('disabled', false); });
         });
         $('#pmUrl, #pmToken').on('keydown', function(e) { if (e.key === 'Enter') $('#pmSend').click(); });
     }
 
-    // Ham dang xuat
     $('#logout').click(function() {
         localStorage.removeItem('token');
         window.location.href = "/login";
     });
 
-    // =====================================================================
-    // TRANG DANG NHAP
-    // =====================================================================
     $('.tab').click(function() {
         var tab = $(this).data('tab');
         $('.tab').removeClass('active');
@@ -446,10 +376,9 @@ $(document).ready(function() {
     $('#fillDemo').click(function() {
         $('#email').val(DEMO_EMAIL);
         $('#password').val('').focus();
-        showFeedback(null, 'Đã điền email demo – nhập mật khẩu (xem README) rồi bấm Đăng nhập.', true);
+        clearFeedback();
     });
 
-    // Ham Login (slide 33)
     $('#Login').click(function() {
         var $btn = $(this);
         var email = document.getElementById('email').value.trim();
@@ -482,7 +411,6 @@ $(document).ready(function() {
         });
     });
 
-    // Dang ky: POST /auth/signup
     $('#Signup').click(function() {
         var $btn = $(this);
         var body = {
@@ -517,7 +445,6 @@ $(document).ready(function() {
         });
     });
 
-    // Nhan Enter de gui form
     $('#loginForm input').on('keydown', function(e) { if (e.key === 'Enter') $('#Login').click(); });
     $('#signupForm input').on('keydown', function(e) { if (e.key === 'Enter') $('#Signup').click(); });
 });

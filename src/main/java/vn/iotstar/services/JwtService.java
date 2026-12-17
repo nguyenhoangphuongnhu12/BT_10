@@ -1,93 +1,126 @@
 package vn.iotstar.services;
 
+import java.text.ParseException;
+import java.util.Base64;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Function;
-
-import javax.crypto.SecretKey;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JWSSigner;
+import com.nimbusds.jose.JWSVerifier;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 
-/**
- * Buoc 4 (bai giang): tao va xac thuc JWT bang jjwt 0.12.6, ky HMAC-SHA256.
- * Khac slide: han dung lay tu security.jwt.expiration-time (slide ghi cung 30 gio).
- */
+import vn.iotstar.exceptions.InvalidJwtException;
+import vn.iotstar.exceptions.InvalidJwtException.Reason;
+
+/** Giai doan 2: tao va xac thuc JWT bang nimbus-jose-jwt, ky HMAC-SHA256 (HS256). */
 @Service
 public class JwtService {
-    @Value("${security.jwt.secret-key}")
-    private String secretKey;
+    private static final JWSAlgorithm ALGORITHM = JWSAlgorithm.HS256;
 
-    @Value("${security.jwt.expiration-time}")
-    private long jwtExpiration;
+    private final JWSSigner signer;
+    private final JWSVerifier verifier;
+    private final long jwtExpiration;
+    private final String issuer;
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
-
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
-
-    public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
-    }
-
-    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        return buildToken(extraClaims, userDetails, jwtExpiration);
+    /** Secret ngan hon 256 bit -> MACSigner nem loi, ung dung dung ngay luc khoi dong. */
+    public JwtService(
+            @Value("${security.jwt.secret-key}") String secretKey,
+            @Value("${security.jwt.expiration-time}") long jwtExpiration,
+            @Value("${security.jwt.issuer}") String issuer) throws JOSEException {
+        byte[] keyBytes = Base64.getDecoder().decode(secretKey);
+        this.signer = new MACSigner(keyBytes);
+        this.verifier = new MACVerifier(keyBytes);
+        this.jwtExpiration = jwtExpiration;
+        this.issuer = issuer;
     }
 
     public long getExpirationTime() {
         return jwtExpiration;
     }
 
-    private String buildToken(Map<String, Object> extraClaims, UserDetails userDetails, long expiration) {
-        long now = System.currentTimeMillis();
-        return Jwts.builder()
-                .claims(extraClaims)
+    public String generateToken(UserDetails userDetails) {
+        Date now = new Date();
+
+        JWSHeader header = new JWSHeader.Builder(ALGORITHM)
+                .type(JOSEObjectType.JWT)
+                .build();
+
+        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                .jwtID(UUID.randomUUID().toString())
+                .issuer(issuer)
                 .subject(userDetails.getUsername())
-                .issuedAt(new Date(now))
-                .expiration(new Date(now + expiration))
-                .signWith(getSignInKey(), Jwts.SIG.HS256)
-                .compact();
-    }
+                .issueTime(now)
+                .expirationTime(new Date(now.getTime() + jwtExpiration))
+                .build();
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
-    }
-
-    private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
-
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
+        SignedJWT signedJWT = new SignedJWT(header, claims);
+        try {
+            signedJWT.sign(signer);
+        } catch (JOSEException e) {
+            throw new IllegalStateException("Cannot sign JWT", e);
+        }
+        return signedJWT.serialize();
     }
 
     /**
-     * Verify chu ky + han dung. Token loi se nem SignatureException / ExpiredJwtException /
-     * MalformedJwtException (deu la JwtException) -> GlobalExceptionHandler tra 401.
+     * Verify theo dung thu tu: parse -> alg -> chu ky -> exp -> iss.
+     * Claims chi duoc doc sau khi chu ky da hop le.
      */
-    private Claims extractAllClaims(String token) {
-        return Jwts
-                .parser()
-                .verifyWith(getSignInKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-    }
+    public JWTClaimsSet verifyToken(String token) {
+        // 1. Parse
+        SignedJWT signedJWT;
+        try {
+            signedJWT = SignedJWT.parse(token);
+        } catch (ParseException e) {
+            throw new InvalidJwtException(Reason.MALFORMED, "Invalid JWT format");
+        }
 
-    private SecretKey getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-        return Keys.hmacShaKeyFor(keyBytes);
+        // 2. Chi chap nhan HS256, khong tin alg do client gui len
+        if (!ALGORITHM.equals(signedJWT.getHeader().getAlgorithm())) {
+            throw new InvalidJwtException(Reason.UNSUPPORTED_ALGORITHM, "Only HS256 is accepted");
+        }
+
+        // 3. Chu ky
+        try {
+            if (!signedJWT.verify(verifier)) {
+                throw new InvalidJwtException(Reason.INVALID_SIGNATURE, "JWT signature does not match");
+            }
+        } catch (JOSEException e) {
+            throw new InvalidJwtException(Reason.INVALID_SIGNATURE, "JWT signature cannot be verified");
+        }
+
+        JWTClaimsSet claims;
+        try {
+            claims = signedJWT.getJWTClaimsSet();
+        } catch (ParseException e) {
+            throw new InvalidJwtException(Reason.MALFORMED, "Invalid JWT claims");
+        }
+
+        // 4. Han dung (thieu exp cung bi tu choi)
+        Date expiration = claims.getExpirationTime();
+        if (expiration == null || !expiration.after(new Date())) {
+            throw new InvalidJwtException(Reason.EXPIRED, "JWT expired");
+        }
+
+        // 5. Don vi phat hanh
+        if (!issuer.equals(claims.getIssuer())) {
+            throw new InvalidJwtException(Reason.INVALID_ISSUER, "Unexpected JWT issuer");
+        }
+
+        if (claims.getSubject() == null) {
+            throw new InvalidJwtException(Reason.MALFORMED, "JWT has no subject");
+        }
+        return claims;
     }
 }

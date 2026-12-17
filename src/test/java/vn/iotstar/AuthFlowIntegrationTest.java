@@ -10,8 +10,6 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Date;
 
-import javax.crypto.SecretKey;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,8 +23,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+
 import vn.iotstar.repository.UserRepository;
 
 @SpringBootTest
@@ -36,6 +39,7 @@ class AuthFlowIntegrationTest {
     static final String NAME = "Nguyễn Hoàng Phương Như";
     static final String EMAIL = "nguyenhoangphuongnhu12@gmail.com";
     static final String PASSWORD = "123456";
+    static final String ISSUER = "vn.iotstar.bt10";
     static final byte[] KEY = new byte[32];
 
     @DynamicPropertySource
@@ -55,6 +59,14 @@ class AuthFlowIntegrationTest {
 
     private String signupJson(String email) {
         return "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\",\"fullName\":\"" + NAME + "\"}";
+    }
+
+    private static String sign(byte[] key, String issuer, long expiresInMs) throws Exception {
+        SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), new JWTClaimsSet.Builder()
+                .issuer(issuer).subject(EMAIL)
+                .expirationTime(new Date(System.currentTimeMillis() + expiresInMs)).build());
+        jwt.sign(new MACSigner(key));
+        return jwt.serialize();
     }
 
     private void signup() throws Exception {
@@ -109,11 +121,14 @@ class AuthFlowIntegrationTest {
     void token_expiresAfterConfiguredHour() throws Exception {
         signup();
         String token = login();
-        var claims = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(KEY)).build()
-                .parseSignedClaims(token).getPayload();
-        long ttl = claims.getExpiration().getTime() - claims.getIssuedAt().getTime();
+        SignedJWT jwt = SignedJWT.parse(token);
+        assertThat(jwt.verify(new MACVerifier(KEY))).isTrue();
+        JWTClaimsSet claims = jwt.getJWTClaimsSet();
+        long ttl = claims.getExpirationTime().getTime() - claims.getIssueTime().getTime();
         assertThat(ttl).isEqualTo(3600000L);
         assertThat(claims.getSubject()).isEqualTo(EMAIL);
+        assertThat(claims.getIssuer()).isEqualTo(ISSUER);
+        assertThat(claims.getJWTID()).isNotBlank();
     }
 
     @Test
@@ -140,7 +155,8 @@ class AuthFlowIntegrationTest {
     @Test
     void malformedToken_returns401() throws Exception {
         mvc.perform(get("/users/me").header("Authorization", "Bearer dfdfdfdfd"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.description").value("The JWT token is malformed"));
     }
 
     @Test
@@ -148,9 +164,7 @@ class AuthFlowIntegrationTest {
         signup();
         byte[] other = new byte[32];
         new SecureRandom().nextBytes(other);
-        String forged = Jwts.builder().subject(EMAIL)
-                .issuedAt(new Date()).expiration(new Date(System.currentTimeMillis() + 60000))
-                .signWith(Keys.hmacShaKeyFor(other), Jwts.SIG.HS256).compact();
+        String forged = sign(other, ISSUER, 60000);
         mvc.perform(get("/users/me").header("Authorization", "Bearer " + forged))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.description").value("The JWT signature is invalid"));
@@ -159,14 +173,18 @@ class AuthFlowIntegrationTest {
     @Test
     void expiredToken_returns401() throws Exception {
         signup();
-        SecretKey key = Keys.hmacShaKeyFor(KEY);
-        String expired = Jwts.builder().subject(EMAIL)
-                .issuedAt(new Date(System.currentTimeMillis() - 7200000))
-                .expiration(new Date(System.currentTimeMillis() - 3600000))
-                .signWith(key, Jwts.SIG.HS256).compact();
+        String expired = sign(KEY, ISSUER, -3600000);
         mvc.perform(get("/users/me").header("Authorization", "Bearer " + expired))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.description").value("The JWT token has expired"));
+    }
+
+    @Test
+    void wrongIssuer_returns401() throws Exception {
+        signup();
+        mvc.perform(get("/users/me").header("Authorization", "Bearer " + sign(KEY, "other-app", 60000)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.description").value("The JWT issuer is invalid"));
     }
 
     @Test

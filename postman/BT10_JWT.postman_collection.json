@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "BT10 - JWT Spring Boot 3 (Giai doan 1)",
+    "name": "BT10 - JWT Spring Boot 3 (Giai doan 2 - Nimbus)",
     "description": "Kich ban test JWT. Chay theo thu tu tu tren xuong. Bien {{token}} tu dong luu sau buoc Login.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -58,7 +58,11 @@
         "pm.test('200', () => pm.response.to.have.status(200));",
         "const body = pm.response.json();",
         "pm.test('expiresIn = 3600000', () => pm.expect(body.expiresIn).to.eql(3600000));",
-        "pm.collectionVariables.set('token', body.token);"
+        "pm.collectionVariables.set('token', body.token);",
+        "const b64 = p => JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));",
+        "const [h, p] = body.token.split('.');",
+        "pm.test('Header HS256', () => pm.expect(b64(h).alg).to.eql('HS256'));",
+        "pm.test('Payload co iss, jti', () => { pm.expect(b64(p).iss).to.eql('vn.iotstar.bt10'); pm.expect(b64(p).jti).to.be.a('string'); });"
       ] } }],
       "request": {
         "method": "POST",

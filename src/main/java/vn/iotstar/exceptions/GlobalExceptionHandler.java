@@ -14,18 +14,13 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.security.SignatureException;
-
 /**
  * Buoc 10 (bai giang) - ma loi theo dung BANG o slide 30:
  *   Sai email/mat khau (BadCredentials) -> 401
  *   Tai khoan bi khoa (AccountStatus)   -> 403
  *   Khong du quyen (AccessDenied)       -> 403
- *   JWT sai chu ky (Signature)          -> 401  (code slide tra 403)
- *   JWT het han (ExpiredJwt)            -> 401  (code slide tra 403)
- *   JWT sai dinh dang                   -> 401  (slide 31 tra 500)
+ *   JWT sai chu ky / het han            -> 401  (code slide tra 403)
+ *   JWT sai dinh dang / sai alg / sai iss -> 401  (slide 31 tra 500)
  * Bo sung: email trung -> 409, du lieu sai -> 400.
  * Thieu token -> 403 do SecurityConfiguration xu ly (khong di qua day).
  */
@@ -48,19 +43,10 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.FORBIDDEN, e.getMessage(), "You are not authorized to access this resource");
     }
 
-    @ExceptionHandler(SignatureException.class)
-    public ProblemDetail signature(SignatureException e) {
-        return problem(HttpStatus.UNAUTHORIZED, e.getMessage(), "The JWT signature is invalid");
-    }
-
-    @ExceptionHandler(ExpiredJwtException.class)
-    public ProblemDetail expired(ExpiredJwtException e) {
-        return problem(HttpStatus.UNAUTHORIZED, "JWT expired", "The JWT token has expired");
-    }
-
-    @ExceptionHandler(JwtException.class)
-    public ProblemDetail malformed(JwtException e) {
-        return problem(HttpStatus.UNAUTHORIZED, e.getMessage(), "The JWT token is invalid");
+    /** Moi loi khi verify JWT -> 401; "description" cho biet token hong o buoc nao. */
+    @ExceptionHandler(InvalidJwtException.class)
+    public ProblemDetail invalidJwt(InvalidJwtException e) {
+        return problem(HttpStatus.UNAUTHORIZED, e.getMessage(), e.getReason().getDescription());
     }
 
     @ExceptionHandler(UsernameNotFoundException.class)
