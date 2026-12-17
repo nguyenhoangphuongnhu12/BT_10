@@ -1,0 +1,140 @@
+{
+  "info": {
+    "name": "BT10 - JWT Spring Boot 3 (Giai doan 1)",
+    "description": "Kich ban test JWT. Chay theo thu tu tu tren xuong. Bien {{token}} tu dong luu sau buoc Login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8005" },
+    { "key": "email", "value": "nguyenhoangphuongnhu12@gmail.com" },
+    { "key": "password", "value": "123456" },
+    { "key": "fullName", "value": "Nguyễn Hoàng Phương Như" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 Signup (tai khoan moi -> 200, hoac 409 neu da co)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 hoac 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
+        "if (pm.response.code === 200) {",
+        "  pm.test('Khong tra password', () => pm.expect(pm.response.json()).to.not.have.property('password'));",
+        "  pm.test('Co anh mac dinh', () => pm.expect(pm.response.json().images).to.eql('/images/avatar.svg'));",
+        "}"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/signup",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"{{fullName}}\"\n}" }
+      }
+    },
+    {
+      "name": "02 Signup trung email -> 409",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/signup",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"{{fullName}}\"\n}" }
+      }
+    },
+    {
+      "name": "03 Login sai mat khau -> 401",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('401', () => pm.response.to.have.status(401));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"sai-mat-khau\"\n}" }
+      }
+    },
+    {
+      "name": "04 Login -> 200 + token",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200', () => pm.response.to.have.status(200));",
+        "const body = pm.response.json();",
+        "pm.test('expiresIn = 3600000', () => pm.expect(body.expiresIn).to.eql(3600000));",
+        "pm.collectionVariables.set('token', body.token);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" }
+      }
+    },
+    {
+      "name": "05 GET /users/me khong token -> 403",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('403', () => pm.response.to.have.status(403));"
+      ] } }],
+      "request": { "method": "GET", "auth": { "type": "noauth" }, "url": "{{baseUrl}}/users/me" }
+    },
+    {
+      "name": "06 GET /users/me co token -> 200",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200', () => pm.response.to.have.status(200));",
+        "pm.test('Dung nguoi dung', () => pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get('email')));"
+      ] } }],
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "url": "{{baseUrl}}/users/me"
+      }
+    },
+    {
+      "name": "07 GET /users co token -> 200",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200', () => pm.response.to.have.status(200));"
+      ] } }],
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "08 GET /users/ (dau / cuoi) co token -> 200",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200', () => pm.response.to.have.status(200));"
+      ] } }],
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "url": "{{baseUrl}}/users/"
+      }
+    },
+    {
+      "name": "09 GET /users/me token sai dinh dang -> 401",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('401', () => pm.response.to.have.status(401));"
+      ] } }],
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "dfdfdfdfd", "type": "string" }] },
+        "url": "{{baseUrl}}/users/me"
+      }
+    },
+    {
+      "name": "10 GET /users/me token bi sua chu ky -> 401",
+      "event": [
+        { "listen": "prerequest", "script": { "exec": [
+          "const t = pm.collectionVariables.get('token') || 'a.b.c';",
+          "pm.variables.set('tamperedToken', t.slice(0, -5) + 'AAAAA');"
+        ] } },
+        { "listen": "test", "script": { "exec": [
+          "pm.test('401', () => pm.response.to.have.status(401));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tamperedToken}}", "type": "string" }] },
+        "url": "{{baseUrl}}/users/me"
+      }
+    }
+  ]
+}

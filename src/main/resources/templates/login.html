@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="content-type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng nhập · BT10 JWT</title>
+    <link href="/css/app.css" rel="stylesheet">
+</head>
+<body class="page-auth">
+<main class="auth-shell">
+    <!-- Cot trai: thong tin hoc phan + cau truc JWT -->
+    <section class="auth-brand">
+        <div class="brand-logo"><span class="dot"></span> BT10 · JWT</div>
+        <h1>Xác thực bằng<br><span class="grad">JSON Web Token</span></h1>
+
+        <div class="course">
+            <div class="row"><span class="k">Môn học</span>
+                <span class="v">Lập trình Web (WEBPR330479)<small>Trường ĐH Sư phạm Kỹ thuật TP.HCM – HCMUTE</small></span></div>
+            <div class="row"><span class="k">Giảng viên</span><span class="v">ThS. Nguyễn Hữu Trung</span></div>
+            <div class="row"><span class="k">Bài tập</span>
+                <span class="v">BT10 – JWT<small>Spring Boot 3 • Spring Security 6 • SQL Server</small></span></div>
+        </div>
+
+        <div>
+            <div class="jwt-title">Cấu trúc JWT: header.payload.signature</div>
+            <div class="code-dark" style="margin-top:8px" aria-hidden="true">
+                <span class="jwt-h">eyJhbGciOiJIUzI1NiJ9</span>.<span class="jwt-p">eyJzdWIiOiJ1c2VyQG1haWwiLCJleHAiOjE3MDAwMDB9</span>.<span class="jwt-s">9nRhBWiRoryc8fV5xRpTmw9iyJ6EM7WT</span>
+            </div>
+        </div>
+        <ul class="jwt-legend">
+            <li><i class="sw sw-h"></i><b>Header</b> – <code>{"alg":"HS256"}</code></li>
+            <li><i class="sw sw-p"></i><b>Payload</b> – claims: <code>sub</code>, <code>iat</code>, <code>exp</code></li>
+            <li><i class="sw sw-s"></i><b>Signature</b> – HMAC-SHA256(header.payload, secret)</li>
+        </ul>
+    </section>
+
+    <!-- Cot phai: form -->
+    <section class="auth-card">
+        <div class="tabs" role="tablist">
+            <button type="button" class="tab active" data-tab="login">Đăng nhập</button>
+            <button type="button" class="tab" data-tab="signup">Đăng ký</button>
+        </div>
+
+        <!-- Dang nhap (id theo slide 32) -->
+        <form id="loginForm" class="auth-form" action="" method="post" autocomplete="on">
+            <h2>Chào mừng trở lại</h2>
+
+            <label for="email">Email</label>
+            <div class="field">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+                <input type="email" name="email" id="email" required="required" autocomplete="username" placeholder="ban@email.com">
+            </div>
+
+            <label for="password">Mật khẩu</label>
+            <div class="field">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                <input type="password" name="password" id="password" required="required"
+                       autocomplete="current-password" placeholder="••••••">
+                <button type="button" class="toggle-pw" data-target="password" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+
+            <button id="Login" type="button" class="btn-primary">
+                <span class="btn-label">Đăng nhập</span><span class="spinner"></span>
+            </button>
+
+            <button type="button" id="fillDemo" class="btn-ghost">Dùng tài khoản demo</button>
+        </form>
+
+        <!-- Dang ky -->
+        <form id="signupForm" class="auth-form hidden" action="" method="post" autocomplete="on">
+            <h2>Tạo tài khoản</h2>
+
+            <label for="su-name">Họ tên</label>
+            <div class="field">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+                <input type="text" id="su-name" maxlength="50" autocomplete="name" placeholder="Nguyễn Văn A">
+            </div>
+
+            <label for="su-email">Email</label>
+            <div class="field">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+                <input type="email" id="su-email" maxlength="100" autocomplete="email" placeholder="ban@email.com">
+            </div>
+
+            <label for="su-password">Mật khẩu (≥ 6 ký tự)</label>
+            <div class="field">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                <input type="password" id="su-password" autocomplete="new-password" placeholder="••••••">
+                <button type="button" class="toggle-pw" data-target="su-password" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+
+            <button id="Signup" type="button" class="btn-primary">
+                <span class="btn-label">Đăng ký</span><span class="spinner"></span>
+            </button>
+        </form>
+
+        <div id="feedback" role="alert"></div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+<script src="/js/mainjs.js"></script>
+</body>
+</html>

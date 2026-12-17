@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hồ sơ · BT10 JWT</title>
+    <link href="/css/app.css" rel="stylesheet">
+</head>
+<body class="page-app">
+<header class="topbar">
+    <div class="brand-logo"><span class="dot"></span> BT10 · JWT <small>Lập trình Web – WEBPR330479</small></div>
+    <div class="topbar-right">
+        <div class="user-chip">
+            <img id="chipAvatar" src="/images/avatar.svg" alt="">
+            <span id="chipName">…</span>
+        </div>
+        <button id="logout" type="button" class="btn-outline">Đăng xuất</button>
+    </div>
+</header>
+
+<main class="app-main">
+    <div id="feedback" role="alert"></div>
+
+    <div class="grid">
+        <!-- Thong tin ca nhan: GET /users/me (id theo slide 32: #images, #profile) -->
+        <section class="card profile-card">
+            <div class="profile-cover"></div>
+            <img id="images" src="/images/avatar.svg" alt="Ảnh đại diện">
+            <h1 id="profile" class="skeleton">&nbsp;</h1>
+            <p id="pf-email" class="muted">&nbsp;</p>
+            <span class="badge ok">● Đã xác thực bằng JWT</span>
+
+            <dl class="info">
+                <div><dt>Mã người dùng</dt><dd id="pf-id">—</dd></div>
+                <div><dt>Ngày tạo</dt><dd id="pf-created">—</dd></div>
+                <div><dt>Cập nhật</dt><dd id="pf-updated">—</dd></div>
+            </dl>
+        </section>
+
+        <!-- Access token -->
+        <section class="card token-card">
+            <div class="card-head">
+                <h2>Access token</h2>
+                <span id="tk-status" class="badge ok">Còn hiệu lực</span>
+            </div>
+
+            <div class="countdown">
+                <div class="cd-time" id="tk-remaining">--:--:--</div>
+                <div class="cd-label">thời gian còn lại</div>
+                <div class="bar"><span id="tk-bar"></span></div>
+            </div>
+
+            <dl class="info two">
+                <div><dt>Thuật toán</dt><dd id="tk-alg">—</dd></div>
+                <div><dt>Subject (sub)</dt><dd id="tk-sub">—</dd></div>
+                <div><dt>Phát hành (iat)</dt><dd id="tk-iat">—</dd></div>
+                <div><dt>Hết hạn (exp)</dt><dd id="tk-exp">—</dd></div>
+            </dl>
+
+            <div class="token-box">
+                <div class="token-box-head">
+                    <span>header.payload.signature</span>
+                    <button type="button" id="copyToken" class="btn-mini">Sao chép</button>
+                </div>
+                <code id="tk-raw" class="code-dark"></code>
+            </div>
+
+            <details class="decoded">
+                <summary>Xem header &amp; payload đã giải mã</summary>
+                <pre id="tk-decoded" class="code-dark"></pre>
+            </details>
+        </section>
+    </div>
+
+    <!-- Bang kiem thu API & xu ly ngoai le -->
+    <section class="card section-gap">
+        <div class="card-head">
+            <h2>Bảng kiểm thử API &amp; Xử lý ngoại lệ <small>Demo slide 28–32</small></h2>
+            <button type="button" id="clearRes" class="btn-mini">Xóa kết quả</button>
+        </div>
+
+        <div class="lab">
+            <div>
+                <div class="test-group">
+                    <h3>1. Test endpoint <span class="tag">slide 28–29</span></h3>
+                    <button type="button" class="test-btn" data-test="me">
+                        <span class="m">GET</span>
+                        <span class="t"><b>Thông tin của tôi (có token)</b><span>/users/me · Bearer &lt;token&gt;</span></span>
+                        <span class="exp badge ok">200</span>
+                    </button>
+                    <button type="button" class="test-btn" data-test="users">
+                        <span class="m">GET</span>
+                        <span class="t"><b>Danh sách người dùng (có token)</b><span>/users · Bearer &lt;token&gt;</span></span>
+                        <span class="exp badge ok">200</span>
+                    </button>
+                    <button type="button" class="test-btn" data-test="me-noauth">
+                        <span class="m">GET</span>
+                        <span class="t"><b>Không gửi token</b><span>/users/me · (không có Authorization)</span></span>
+                        <span class="exp badge warn">403</span>
+                    </button>
+                </div>
+
+                <div class="test-group">
+                    <h3>2. Test exception &amp; security <span class="tag">slide 30–31</span></h3>
+                    <button type="button" class="test-btn" data-test="malformed">
+                        <span class="m">GET</span>
+                        <span class="t"><b>Token sai định dạng</b><span>/users/me · Bearer dfdfdfdfd</span></span>
+                        <span class="exp badge bad">401</span>
+                    </button>
+                    <button type="button" class="test-btn" data-test="badsig">
+                        <span class="m">GET</span>
+                        <span class="t"><b>Token sai chữ ký</b><span>/users/me · sửa 5 ký tự cuối signature</span></span>
+                        <span class="exp badge bad">401</span>
+                    </button>
+                    <button type="button" class="test-btn" data-test="forged-exp">
+                        <span class="m">GET</span>
+                        <span class="t"><b>Token hết hạn (tự sửa exp về quá khứ)</b><span>/users/me · payload.exp = 1 giờ trước</span></span>
+                        <span class="exp badge bad">401</span>
+                    </button>
+                </div>
+
+                <div class="test-group">
+                    <h3>3. Quản lý token <span class="tag">nhánh bai3-quanly-token-db</span></h3>
+                    <button type="button" class="test-btn" data-test="refresh">
+                        <span class="m post">POST</span>
+                        <span class="t"><b>Làm mới token</b><span>/auth/refresh · cookie HttpOnly</span></span>
+                        <span class="exp badge ok">200</span>
+                    </button>
+                    <button type="button" class="test-btn" data-test="revoked">
+                        <span class="m post">POST</span>
+                        <span class="t"><b>Token đã bị thu hồi</b><span>/auth/logout rồi GET /users/me bằng token cũ</span></span>
+                        <span class="exp badge bad">401</span>
+                    </button>
+                    <button type="button" class="test-btn" data-test="logout-all">
+                        <span class="m post">POST</span>
+                        <span class="t"><b>Đăng xuất tất cả thiết bị</b><span>/auth/logout-all · Bearer &lt;token&gt;</span></span>
+                        <span class="exp badge ok">200</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Response viewer -->
+            <!-- Response viewer kieu Postman (giong anh chup slide 29–31) -->
+            <div class="pm">
+                <div class="pm-title">
+                    <span class="pm-ico">HTTP</span>
+                    <span id="pmTitle">http://localhost:8005/users/me</span>
+                </div>
+
+                <div class="pm-urlbar">
+                    <div class="pm-input">
+                        <select id="pmMethod" aria-label="Method">
+                            <option>GET</option>
+                            <option>POST</option>
+                        </select>
+                        <input id="pmUrl" type="text" value="/users/me" spellcheck="false" aria-label="URL">
+                    </div>
+                    <button type="button" id="pmSend" class="pm-send">Send</button>
+                </div>
+
+                <div class="pm-tabs">
+                    <span class="active">Authorization <i class="dot-on"></i></span>
+                    <span class="off">Headers</span>
+                    <span class="off">Body</span>
+                </div>
+                <div class="pm-auth">
+                    <div class="pm-auth-left">
+                        <label for="pmAuth">Auth Type</label>
+                        <select id="pmAuth">
+                            <option value="bearer">Bearer Token</option>
+                            <option value="none">No Auth</option>
+                        </select>
+                    </div>
+                    <div class="pm-auth-right">
+                        <label for="pmToken">Token</label>
+                        <input id="pmToken" type="text" spellcheck="false" placeholder="Dán token hoặc gõ dfdfdfdfd">
+                        <button type="button" id="pmUseMine" class="btn-mini">Dùng token của tôi</button>
+                    </div>
+                </div>
+
+                <div class="pm-resbar">
+                    <div class="pm-restabs">
+                        <button type="button" class="active" data-view="body">Body</button>
+                        <button type="button" data-view="headers">Headers <span id="resHeaderCount"></span></button>
+                    </div>
+                    <div class="pm-stats">
+                        <span id="resStatus" class="pm-pill">—</span>
+                        <span id="resMs"></span>
+                        <span id="resSize"></span>
+                    </div>
+                </div>
+                <div class="pm-toolbar">
+                    <span class="seg active">Pretty</span>
+                    <span class="seg-type">JSON</span>
+                    <span id="resReq" class="pm-req">Bấm một nút bên trái hoặc nút Send</span>
+                </div>
+                <div id="resBody" class="pm-code"><div class="ln"><span class="n">1</span><span class="c j-cmt">// Response sẽ hiển thị ở đây</span></div></div>
+                <div id="resMeta" class="pm-meta"></div>
+                <div id="history" class="history"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Danh sach nguoi dung (GET /users) -->
+    <section class="card section-gap">
+        <div class="card-head">
+            <h2>Danh sách người dùng <small>GET /users</small></h2>
+            <button type="button" id="reloadUsers" class="btn-mini">Tải lại</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Người dùng</th><th>Email</th><th>Ngày tạo</th></tr></thead>
+                <tbody id="usersBody"><tr><td colspan="4" class="muted center">Đang tải…</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+<script src="/js/mainjs.js"></script>
+</body>
+</html>

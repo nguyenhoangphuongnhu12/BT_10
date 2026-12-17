@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build
+target/
+build/
+node_modules/
+*.class
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+bin/
+.github/modernize/
+
+# Tai lieu bai giang
+docs/*.pdf
+
+.DS_Store
