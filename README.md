@@ -160,12 +160,10 @@ sequenceDiagram
 
 ### Giao diện
 
-- **`/login`**: cột trái ghi thông tin học phần (Lập trình Web – WEBPR330479, HCMUTE, ThS. Nguyễn Hữu Trung, BT10)
-  và minh họa cấu trúc `header.payload.signature`; cột phải có tab Đăng nhập / Đăng ký.
+- **`/login`**: giới thiệu cấu trúc JWT và tab Đăng nhập / Đăng ký.
 - **`/user/profile`**: thẻ hồ sơ (`GET /users/me`), thẻ access token (đếm ngược, header/payload đã giải mã),
-  **Bảng kiểm thử API & Xử lý ngoại lệ** (demo slide 28–32) và danh sách người dùng (`GET /users`).
-  Mỗi nút trong bảng kiểm thử gửi request AJAX thật; kết quả hiện trong khung kiểu Postman (method + URL + Send,
-  tab Authorization/Bearer Token sửa tay được, `401 Unauthorized · ms · B`, body Pretty JSON có số dòng, tab Headers):
+  khu vực **Kiểm thử API** và danh sách người dùng (`GET /users`). Mỗi nút gửi request AJAX thật, kết quả hiện trong
+  khung kiểu Postman (sửa được URL, token; xem body và headers):
 
   | Nút | Request | Kỳ vọng |
   |---|---|---|
@@ -174,8 +172,7 @@ sequenceDiagram
   | Không gửi token | `GET /users/me` | 403 |
   | Token sai định dạng | `Bearer dfdfdfdfd` | 401 (slide 31 trả 500) |
   | Token sai chữ ký | sửa 5 ký tự cuối signature | 401 |
-  | Token hết hạn (tự sửa `exp`) | payload `exp` lùi 1 giờ, giữ chữ ký cũ | 401 – client không thể tự tạo token hết hạn hợp lệ |
-  | Làm mới token / Token đã bị thu hồi / Đăng xuất tất cả | `/auth/refresh`, `/auth/logout`, `/auth/logout-all` | Có ở nhánh `bai3-quanly-token-db`; ở nhánh này trả 404 kèm ghi chú |
+  | Token bị sửa hạn dùng | payload `exp` lùi 1 giờ, giữ chữ ký cũ | 401 – chữ ký không còn khớp |
 
 ### Rủi ro XSS khi lưu token trong `localStorage`
 
@@ -208,7 +205,7 @@ theo thứ tự 01 → 10 (bước 04 tự lưu token vào biến `{{token}}`).
 5. Token `dfdfdfdfd` – 401 (slide 31 ra 500).
 6. Trình duyệt: `/login` (thử sai mật khẩu → thông báo lỗi; tab Đăng ký) → `/user/profile` hiển thị
    thẻ hồ sơ, thẻ access token và bảng `GET /users`; bấm Đăng xuất quay về `/login`.
-7. Bảng kiểm thử API trên `/user/profile`: chụp khung kết quả của từng nút (200 / 403 / 401).
+7. Khu vực Kiểm thử API trên `/user/profile`: chụp khung kết quả của từng nút (200 / 403 / 401).
 8. Bảng `users` trong SSMS (cột `password` là hash BCrypt).
 
 ## Cấu trúc thư mục

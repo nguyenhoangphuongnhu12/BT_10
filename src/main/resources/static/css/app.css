@@ -1,4 +1,3 @@
-/* ===== BT10 JWT – Light theme: Trang – Xanh ngoc – Den than ===== */
 :root {
     --bg: #F8FAFC;
     --bg-teal: #F0FDFA;
@@ -11,7 +10,7 @@
     --teal-500: #14B8A6;
     --teal-100: #CCFBF1;
     --teal-50: #F0FDFA;
-    --ink: #0F172A;          /* den than */
+    --ink: #0F172A;
     --ink-2: #1E293B;
     --text: #0F172A;
     --muted: #64748B;
@@ -19,9 +18,9 @@
     --danger-bg: #FEF2F2;
     --warn: #D97706;
     --warn-bg: #FFFBEB;
-    --c-h: #F87171;          /* header JWT */
-    --c-p: #C084FC;          /* payload JWT */
-    --c-s: #22D3EE;          /* signature JWT */
+    --c-h: #F87171;
+    --c-p: #C084FC;
+    --c-s: #22D3EE;
     --radius: 16px;
     --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 32px -12px rgba(13, 148, 136, .18);
     --mono: Consolas, "Cascadia Code", "SFMono-Regular", monospace;
@@ -60,7 +59,6 @@ code, .mono { font-family: var(--mono); }
     background: var(--teal-500); box-shadow: 0 0 0 4px rgba(20, 184, 166, .2);
 }
 
-/* ---------- Nut ---------- */
 button { font: inherit; cursor: pointer; }
 .btn-primary {
     position: relative; width: 100%; height: 46px; margin-top: 22px; padding: 0 18px;
@@ -96,7 +94,6 @@ button { font: inherit; cursor: pointer; }
 }
 .btn-mini:hover { background: var(--teal-100); }
 
-/* ---------- Thong bao / badge ---------- */
 #feedback:empty { display: none; }
 #feedback {
     margin-top: 16px; padding: 11px 14px; border-radius: 10px; font-size: 14px;
@@ -113,7 +110,6 @@ button { font: inherit; cursor: pointer; }
 .badge.bad { color: #B91C1C; background: var(--danger-bg); border: 1px solid #FECACA; }
 .badge.info { color: #475569; background: #F1F5F9; border: 1px solid var(--line); }
 
-/* ---------- Input group (sua loi autofill) ---------- */
 .field {
     display: flex; align-items: center; gap: 10px;
     height: 46px; padding: 0 6px 0 14px;
@@ -132,7 +128,7 @@ button { font: inherit; cursor: pointer; }
     color: var(--ink); font: inherit; line-height: normal;
 }
 .field input::placeholder { color: #94A3B8; }
-/* Ep nen trang khi trinh duyet autofill (khong loang vang/xanh) */
+
 .field input:-webkit-autofill,
 .field input:-webkit-autofill:hover,
 .field input:-webkit-autofill:focus,
@@ -149,7 +145,6 @@ button { font: inherit; cursor: pointer; }
 }
 .toggle-pw:hover { background: var(--teal-100); }
 
-/* ---------- Khoi ma (JWT / JSON) nen den than ---------- */
 .code-dark {
     padding: 14px 16px; border-radius: 12px; word-break: break-all;
     font: 12.5px/1.65 var(--mono); color: #CBD5E1; background: var(--ink);
@@ -159,7 +154,6 @@ button { font: inherit; cursor: pointer; }
 .jwt-p, .tk-p { color: var(--c-p); }
 .jwt-s, .tk-s { color: var(--c-s); }
 
-/* ===================== TRANG DANG NHAP ===================== */
 .page-auth { display: grid; place-items: center; padding: 32px 16px; }
 .auth-shell {
     width: min(1040px, 100%);
@@ -168,26 +162,16 @@ button { font: inherit; cursor: pointer; }
     background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--shadow);
 }
 .auth-brand {
-    padding: 38px 38px 34px; display: flex; flex-direction: column; gap: 18px;
+    padding: 38px; display: flex; flex-direction: column; justify-content: center; gap: 22px;
     background:
         radial-gradient(380px 220px at 0% 0%, rgba(20, 184, 166, .16), transparent 70%),
         var(--bg-teal);
     border-right: 1px solid var(--card-line);
 }
 .auth-brand h1 { font-size: 30px; font-weight: 800; }
-.course {
-    display: grid; gap: 8px; padding: 14px 16px; border-radius: 12px;
-    background: #FFFFFF; border: 1px solid var(--card-line);
-}
-.course .row { display: flex; gap: 10px; font-size: 14px; }
-.course .k { flex: 0 0 92px; color: var(--muted); }
-.course .v { font-weight: 600; color: var(--ink); }
-.course .v small { display: block; font-weight: 400; color: var(--muted); }
 .jwt-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; color: var(--muted); font-size: 14px; }
-.jwt-legend b { color: var(--ink); font-weight: 600; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 10px; }
 .sw-h { background: var(--c-h); } .sw-p { background: var(--c-p); } .sw-s { background: var(--c-s); }
-.jwt-title { font-size: 13px; font-weight: 700; color: var(--teal-700); text-transform: uppercase; letter-spacing: .6px; }
 
 .auth-card { padding: 38px 40px; }
 .tabs {
@@ -200,7 +184,6 @@ button { font: inherit; cursor: pointer; }
 .auth-form > .muted { margin: 6px 0 16px; font-size: 14px; }
 .auth-form label { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 
-/* ===================== TRANG PROFILE ===================== */
 .topbar {
     position: sticky; top: 0; z-index: 10;
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -289,7 +272,6 @@ button { font: inherit; cursor: pointer; }
 .decoded summary { cursor: pointer; color: var(--teal-700); font-size: 14px; font-weight: 600; }
 .decoded pre { margin: 10px 0 0; white-space: pre-wrap; }
 
-/* ---------- Bang kiem thu API ---------- */
 .lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; }
 .lab > *, .grid > * { min-width: 0; }
 .test-group + .test-group { margin-top: 18px; }
@@ -297,7 +279,6 @@ button { font: inherit; cursor: pointer; }
     display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
     font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--teal-700);
 }
-.test-group h3 .tag { font: 600 11px var(--mono); text-transform: none; letter-spacing: 0; color: var(--muted); }
 .test-btn {
     width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
     padding: 10px 12px; margin-bottom: 8px; border-radius: 10px;
@@ -318,7 +299,6 @@ button { font: inherit; cursor: pointer; }
 .test-btn .exp { flex: 0 0 auto; }
 .note { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
 
-/* ---------- Response viewer kieu Postman ---------- */
 .pm {
     display: flex; flex-direction: column; min-width: 0;
     border-radius: 14px; overflow: hidden; background: #fff;
@@ -439,7 +419,6 @@ button { font: inherit; cursor: pointer; }
 .history span.ok { border-color: #A7F3D0; background: #ECFDF5; }
 .history span.bad { border-color: #FECACA; background: var(--danger-bg); }
 
-/* ---------- Bang nguoi dung ---------- */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th {
@@ -454,7 +433,6 @@ tr.me { background: var(--teal-50); }
 .u-cell img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 2px solid var(--teal-100); }
 .you { margin-left: 4px; font-size: 11px; padding: 1px 8px; border-radius: 999px; color: #fff; background: var(--teal-600); }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 980px) {
     .grid, .lab { grid-template-columns: minmax(0, 1fr); }
 }
